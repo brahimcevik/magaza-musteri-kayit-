@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mağaza Müşteri Kayıt Sistemi</title>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+    <script src="https://unpkg.com/qrcode@1.5.1/build/qrcode.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f7fa;
+            color: #333;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            padding: 20px;
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            border-radius: 8px;
+            background: #f8f9fa;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+        input[type="text"], input[type="tel"], input[type="email"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        button {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #2980b9;
+        }
+        .qr-code {
+            text-align: center;
+            margin: 20px 0;
+        }
+        #qrcode {
+            display: inline-block;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        .customer-list {
+            margin-top: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        .instructions {
+            background: #e8f4fc;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            table {
+                font-size: 14px;
+            }
+            th, td {
+                padding: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Mağaza Müşteri Kayıt Sistemi</h1>
+        
+        <div class="section">
+            <h2>Müşteri Telefon Numarası Alma</h2>
+            <div class="form-group">
+                <label for="phone">Müşteri Telefon Numarası:</label>
+                <input type="tel" id="phone" placeholder="05XX XXX XX XX">
+            </div>
+            <button onclick="generateQRCode()">QR Kod Oluştur</button>
+            
+            <div class="instructions">
+                <p><strong>Yönergeler:</strong> Müşterinin telefon numarasını girin ve "QR Kod Oluştur" butonuna tıklayın. Oluşturulan QR kodu müşteriye gösterin veya yazdırın.</p>
+            </div>
+            
+            <div class="qr-code">
+                <div id="qrcode"></div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>Müşteri Kayıt Formu (Müşteri için)</h2>
+            <div class="form-group">
+                <label for="fullName">Ad Soyad:</label>
+                <input type="text" id="fullName" placeholder="Adınız ve soyadınız">
+            </div>
+            <div class="form-group">
+                <label for="email">E-posta:</label>
+                <input type="email" id="email" placeholder="E-posta adresiniz">
+            </div>
+            <div class="form-group">
+                <label for="address">Adres:</label>
+                <input type="text" id="address" placeholder="Adresiniz">
+            </div>
+            <button onclick="registerCustomer()">Kaydet</button>
+        </div>
+        
+        <div class="section">
+            <h2>Kayıtlı Müşteriler</h2>
+            <div class="customer-list">
+                <table id="customerTable">
+                    <thead>
+                        <tr>
+                            <th>Ad Soyad</th>
+                            <th>Telefon</th>
+                            <th>E-posta</th>
+                            <th>Kayıt Tarihi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Müşteri verileri buraya dinamik olarak eklenecek -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // QR kod oluşturma
+        function generateQRCode() {
+            const phone = document.getElementById('phone').value;
+            if (!phone) {
+                alert('Lütfen bir telefon numarası girin.');
+                return;
+            }
+            
+            // QRCode kütüphanesinin yüklenip yüklenmediğini kontrol et
+            if (typeof QRCode === 'undefined') {
+                alert('QR kod kütüphanesi henüz yüklenmedi. Lütfen birkaç saniye bekleyip tekrar deneyin.');
+                return;
+            }
+            
+            // QR kodu temizle
+            document.getElementById('qrcode').innerHTML = '';
+            
+            // Kayıt URL'si oluştur
+            const registrationUrl = `${window.location.origin}${window.location.pathname}?phone=${encodeURIComponent(phone)}`;
+            
+            console.log('QR kod oluşturuluyor...', registrationUrl);
+            
+            // QR kod oluştur
+            try {
+                // İlk method: Canvas elementi oluşturarak
+                const canvas = document.createElement('canvas');
+                const qrContainer = document.getElementById('qrcode');
+                qrContainer.appendChild(canvas);
+                
+                QRCode.toCanvas(canvas, registrationUrl, {
+                    width: 200,
+                    margin: 2,
+                    color: {
+                        dark: '#000000',
+                        light: '#FFFFFF'
+                    }
+                }, function(error) {
+                    if (error) {
+                        console.error('Canvas method hatası, alternatif method deneniyor...', error);
+                        // Alternatif method: DataURL kullanarak
+                        generateQRCodeAlternative(registrationUrl, qrContainer);
+                    } else {
+                        console.log('QR kod başarıyla oluşturuldu!');
+                    }
+                });
+            } catch (error) {
+                console.error('QR kod oluşturma hatası:', error);
+                const qrContainer = document.getElementById('qrcode');
+                generateQRCodeAlternative(registrationUrl, qrContainer);
+            }
+        }
+        
+        // Alternatif QR kod oluşturma methodu
+        function generateQRCodeAlternative(url, container) {
+            try {
+                QRCode.toDataURL(url, {
+                    width: 200,
+                    margin: 2,
+                    color: {
+                        dark: '#000000',
+                        light: '#FFFFFF'
+                    }
+                }, function(error, dataUrl) {
+                    if (error) {
+                        console.error('Alternatif QR kod method hatası:', error);
+                        alert('QR kod oluşturulurken bir hata oluştu: ' + error.message);
+                    } else {
+                        const img = document.createElement('img');
+                        img.src = dataUrl;
+                        img.style.maxWidth = '200px';
+                        img.style.height = 'auto';
+                        container.appendChild(img);
+                        console.log('QR kod alternatif method ile başarıyla oluşturuldu!');
+                    }
+                });
+            } catch (error) {
+                console.error('Alternatif QR kod method hatası:', error);
+                alert('QR kod oluşturulamadı. Sayfayı yenilemeyi deneyin.');
+            }
+        }
+        
+        // Müşteri kaydetme
+        function registerCustomer() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const phone = urlParams.get('phone');
+            const fullName = document.getElementById('fullName').value;
+            const email = document.getElementById('email').value;
+            const address = document.getElementById('address').value;
+            
+            if (!fullName) {
+                alert('Lütfen adınızı ve soyadınızı girin.');
+                return;
+            }
+            
+            // Müşteriyi "kaydet" (gerçek uygulamada sunucuya gönderilir)
+            const customer = {
+                phone: phone || 'Belirtilmemiş',
+                fullName,
+                email,
+                address,
+                registrationDate: new Date().toLocaleDateString('tr-TR')
+            };
+            
+            // Tabloya ekle
+            const table = document.getElementById('customerTable').getElementsByTagName('tbody')[0];
+            const newRow = table.insertRow();
+            newRow.insertCell(0).textContent = customer.fullName;
+            newRow.insertCell(1).textContent = customer.phone;
+            newRow.insertCell(2).textContent = customer.email || 'Belirtilmemiş';
+            newRow.insertCell(3).textContent = customer.registrationDate;
+            
+            // Formu temizle
+            document.getElementById('fullName').value = '';
+            document.getElementById('email').value = '';
+            document.getElementById('address').value = '';
+            
+            alert('Kaydınız başarıyla tamamlandı!');
+        }
+        
+        // Kütüphanenin yüklenip yüklenmediğini kontrol eden fonksiyon
+        function waitForQRCode(callback, maxWait = 5000) {
+            const startTime = Date.now();
+            const checkInterval = setInterval(() => {
+                if (typeof QRCode !== 'undefined') {
+                    clearInterval(checkInterval);
+                    callback();
+                } else if (Date.now() - startTime > maxWait) {
+                    clearInterval(checkInterval);
+                    console.error('QR kod kütüphanesi yüklenemedi');
+                    alert('QR kod kütüphanesi yüklenemedi. Sayfayı yenilemeyi deneyin.');
+                }
+            }, 100);
+        }
+        
+        // Sayfa yüklendiğinde URL'den telefon numarasını al
+        window.onload = function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const phone = urlParams.get('phone');
+            if (phone) {
+                document.getElementById('phone').value = phone;
+                // QR kod kütüphanesinin yüklenmesini bekle
+                waitForQRCode(() => {
+                    generateQRCode();
+                });
+            }
+        };
+    </script>
+</body>
+</html>

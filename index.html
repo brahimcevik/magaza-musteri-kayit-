@@ -111,8 +111,8 @@
     <div class="container">
         <h1>Mağaza Müşteri Kayıt Sistemi</h1>
         
-        <div class="section">
-            <h2>Müşteri Telefon Numarası Alma</h2>
+        <div class="section" id="staffSection">
+            <h2>Mağaza Personeli Paneli</h2>
             <div class="form-group">
                 <label for="phone">Müşteri Telefon Numarası:</label>
                 <input type="tel" id="phone" placeholder="05XX XXX XX XX">
@@ -128,11 +128,11 @@
             </div>
         </div>
         
-        <div class="section">
-            <h2>Müşteri Kayıt Formu (Müşteri için)</h2>
+        <div class="section" id="customerSection">
+            <h2>Müşteri Kayıt Formu</h2>
             <div class="form-group">
                 <label for="fullName">Ad Soyad:</label>
-                <input type="text" id="fullName" placeholder="Adınız ve soyadınız">
+                <input type="text" id="fullName" placeholder="Adınız ve soyadınız" required>
             </div>
             <div class="form-group">
                 <label for="email">E-posta:</label>
@@ -249,8 +249,9 @@
         
         // Müşteri kaydetme
         function registerCustomer() {
-            const urlParams = new URLSearchParams(window.location.search);
-            const phone = urlParams.get('phone');
+            const phone = document.getElementById('customerPhone') ? 
+                         document.getElementById('customerPhone').value : 
+                         new URLSearchParams(window.location.search).get('phone');
             const fullName = document.getElementById('fullName').value;
             const email = document.getElementById('email').value;
             const address = document.getElementById('address').value;
@@ -260,29 +261,41 @@
                 return;
             }
             
-            // Müşteriyi "kaydet" (gerçek uygulamada sunucuya gönderilir)
+            // Müşteriyi "kaydet" (şimdilik localStorage, sonra SQL Server'a gönderilecek)
             const customer = {
                 phone: phone || 'Belirtilmemiş',
                 fullName,
-                email,
-                address,
-                registrationDate: new Date().toLocaleDateString('tr-TR')
+                email: email || '',
+                address: address || '',
+                registrationDate: new Date().toLocaleDateString('tr-TR'),
+                registrationTime: new Date().toLocaleTimeString('tr-TR')
             };
             
-            // Tabloya ekle
-            const table = document.getElementById('customerTable').getElementsByTagName('tbody')[0];
-            const newRow = table.insertRow();
-            newRow.insertCell(0).textContent = customer.fullName;
-            newRow.insertCell(1).textContent = customer.phone;
-            newRow.insertCell(2).textContent = customer.email || 'Belirtilmemiş';
-            newRow.insertCell(3).textContent = customer.registrationDate;
+            // Şimdilik localStorage'a kaydet (SQL Server entegrasyonu için hazırlık)
+            let customers = JSON.parse(localStorage.getItem('customers') || '[]');
+            customers.push(customer);
+            localStorage.setItem('customers', JSON.stringify(customers));
+            
+            // TODO: Burada SQL Server'a gönderilecek
+            console.log('Kaydedilecek müşteri:', customer);
+            
+            // Tabloya ekle (sadece personel ekranında görünür)
+            const table = document.getElementById('customerTable');
+            if (table && table.style.display !== 'none') {
+                const tbody = table.getElementsByTagName('tbody')[0];
+                const newRow = tbody.insertRow();
+                newRow.insertCell(0).textContent = customer.fullName;
+                newRow.insertCell(1).textContent = customer.phone;
+                newRow.insertCell(2).textContent = customer.email || 'Belirtilmemiş';
+                newRow.insertCell(3).textContent = customer.registrationDate;
+            }
             
             // Formu temizle
             document.getElementById('fullName').value = '';
             document.getElementById('email').value = '';
             document.getElementById('address').value = '';
             
-            alert('Kaydınız başarıyla tamamlandı!');
+            alert('Kaydınız başarıyla tamamlandı! Teşekkür ederiz.');
         }
         
         // Kütüphanenin yüklenip yüklenmediğini kontrol eden fonksiyon
@@ -304,12 +317,28 @@
         window.onload = function() {
             const urlParams = new URLSearchParams(window.location.search);
             const phone = urlParams.get('phone');
+            
             if (phone) {
-                document.getElementById('phone').value = phone;
-                // QR kod kütüphanesinin yüklenmesini bekle
-                waitForQRCode(() => {
-                    generateQRCode();
-                });
+                // Müşteri modu - sadece kayıt formunu göster
+                document.getElementById('staffSection').style.display = 'none';
+                document.getElementById('customerSection').querySelector('h2').textContent = 'Hoş Geldiniz! Lütfen Bilgilerinizi Doldurun';
+                
+                // Telefon numarasını hidden olarak sakla
+                const hiddenPhone = document.createElement('input');
+                hiddenPhone.type = 'hidden';
+                hiddenPhone.id = 'customerPhone';
+                hiddenPhone.value = phone;
+                document.getElementById('customerSection').appendChild(hiddenPhone);
+                
+                // Sayfa başlığını değiştir
+                document.querySelector('h1').textContent = 'Müşteri Kayıt';
+                
+                // Müşteri listesini gizle
+                document.querySelector('.section:last-child').style.display = 'none';
+                
+            } else {
+                // Personel modu - kayıt formunu gizle
+                document.getElementById('customerSection').style.display = 'none';
             }
         };
     </script>
